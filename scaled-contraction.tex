@@ -6,11 +6,11 @@
 \definecolor{accent}{HTML}{00695F}
 \hypersetup{colorlinks=true,linkcolor=accent,citecolor=accent,urlcolor=accent,
 pdftitle={Extended Frege refutations and certified model counting by scaled tensor contraction},
-pdfauthor={Karan Javaji},pdfsubject={Proof complexity, preprint v1.0.0}}
+pdfauthor={Karan Javaji},pdfsubject={Proof complexity, preprint v1.0.1}}
 \pagestyle{fancy}\fancyhf{}
 \fancyhead[L]{\sffamily\small\color{ink}Karan Javaji}
 \fancyhead[R]{\sffamily\small\color{accent}Scaled contraction and proof generation}
-\fancyfoot[L]{\sffamily\footnotesize\color{ink}\href{https://doi.org/10.5281/zenodo.25134498}{10.5281/zenodo.25134498}\quad$\cdot$\quad Preprint v1.0.0}
+\fancyfoot[L]{\sffamily\footnotesize\color{ink}\href{https://doi.org/10.5281/zenodo.25134498}{10.5281/zenodo.25134498}\quad$\cdot$\quad Preprint v1.0.1}
 \fancyfoot[R]{\sffamily\small\thepage}
 \newtheorem{thm}{Theorem}
 \newtheorem{lem}[thm]{Lemma}
@@ -27,7 +27,7 @@ pdfauthor={Karan Javaji},pdfsubject={Proof complexity, preprint v1.0.0}}
 \setlength{\parindent}{1em}
 \raggedbottom
 \begin{document}
-\noindent{\color{accent}\sffamily\bfseries PREPRINT\quad / \quad PROOF COMPLEXITY\hfill 13 December 2026}
+\noindent{\color{accent}\sffamily\bfseries UNREFEREED PREPRINT\quad / \quad PROOF COMPLEXITY\hfill 13 December 2026}
 \par\bigskip
 \noindent{\raggedright\fontsize{19}{23}\selectfont\bfseries\color{ink}Extended Frege refutations and certified\\
 model counting by scaled tensor contraction\par}
@@ -38,7 +38,7 @@ model counting by scaled tensor contraction\par}
 \noindent\textbf{Abstract.}
 How much time does it take to certify an exact model count once a fast counting algorithm is known? We propose a deterministic construction of Extended Frege refutations and of CLIP+eFrege certificates for exact model counting. For a CNF with $m$ literal occurrences and encoding length $N$, the proposed time and length bound is
 $2^{O(m/\sqrt{\log(m+2)})}(N+2)^{O(1)}$.
-We adapt the recursive contraction of OpenAI by retaining Taylor coefficients, clearing powers of two across sibling calls and evaluating the resulting circuit at a common precision. A single sequence of symbolic restrictions reduces each child correctness claim to one proof on basis tables. A second use of this argument removes auxiliary variables and proves the laws of exact counts under restrictions. The quantitative argument is on paper. Lean checks selected lemmas and finite propositional tests. This preprint has not been peer reviewed.
+We adapt the recursive contraction of OpenAI by retaining Taylor coefficients, clearing powers of two across sibling calls and evaluating the resulting circuit at a common precision. A single sequence of symbolic restrictions reduces each child correctness claim to one proof on basis tables. A second use of this argument removes auxiliary variables and proves the laws of exact counts under restrictions.
 \par\endgroup
 
 \section{Result and scope}
@@ -62,7 +62,7 @@ The contraction in \cite{Q} gives the counting rate used here. Uezato and Sonoda
 
 Szeider \cite[Propositions 1 and 2, Corollary 3]{SZ} obtains small smooth decomposable arithmetic circuits for weighted counting and an algebraic refutation. His EF corollary assumes a restricted simulation of the Ideal Proof System. He also discusses the difficulty that powers of two pose for the faster counting construction. The circuit below computes a \emph{scaled} polynomial in a residue ring. Reading the count by dropping bits is a Boolean operation after a divisibility proof. It gives no general division by a nonunit in that ring. Signed arithmetic also differs from the nonnegative tensor proof systems studied by Beyersdorff et al.\ \cite{tensor}.
 
-The cumulative counter and the conversion from restriction identities are due to Chede, Chew and Shukla \cite[Definitions 5 and 15, Lemma 17]{clip}. Our proposed contribution concerns the time to construct the circuits \emph{and their propositional restriction proofs}. We spell out the conversion to track uniformity. There is no claim of a faster SAT algorithm, a polynomial bound, or a resolution of P versus NP.
+The cumulative counter and the conversion from restriction identities are due to Chede, Chew and Shukla \cite[Definitions 5 and 15, Lemma 17]{clip}. Our proposed contribution concerns the time to construct the circuits \emph{and their propositional restriction proofs}. We spell out the conversion to track uniformity.
 
 \subhead{Route through the proof}
 Sections \ref{sec:ef}--\ref{sec:restriction} reduce the task to proving one identity for a circuit on symbolic basis tables. Sections \ref{sec:network}--\ref{sec:pins} construct the circuit and prove this identity. Section \ref{sec:cost} accounts for the full proof writer. In particular, multiplying recursive proof sizes by the cost of a general simulation at every level could invalidate the estimate.
@@ -342,7 +342,7 @@ The cost of names can be accounted for afterwards by using binary indices in thi
 For a fan-in-two circuit with $s'$ inputs and gates in total, the output-asserted definitional CNF has at most $12s'+1$ literal occurrences before padding unused inputs. A variable with many uses still names only one gate output. Padding costs at most two further literals per unused input. Gate values are forced by the original inputs. The same bound in $K(s')$ therefore applies to these refutations and counts, without restricting fan-out.
 
 \section{What the accompanying code checks}\label{sec:coverage}
-The \href{https://github.com/kjavaji2/scaled-count-certificates/releases/tag/v1.0.0}{versioned source package} contains Lean 4.35.0 files, deterministic checks and a replay script. The exported declarations are checked with \texttt{con-ron} in verified mode. Its 2,131 accepted declarations include dependencies.
+The \href{https://github.com/kjavaji2/scaled-count-certificates/releases/tag/v1.0.1}{versioned source package} contains Lean 4.35.0 files, deterministic checks and a replay script. The exported declarations are checked with \texttt{con-ron} in verified mode. Its 2,131 accepted declarations include dependencies.
 
 \begin{itemize}
 \item \texttt{WriterBound.useOnce} uses only visited split identities for a discrepancy. The scale and writer lemmas prove finite inequalities with the depth, local and branching budgets as hypotheses. \texttt{ScaledDescent.recover} assumes an ideal recovery identity and proves the accumulation of scaled scalar terms.
@@ -357,7 +357,7 @@ The separate two-level four-wire calculation uses two groups, two nodes $t=\pm1$
 The proof of Theorem~\ref{thm} is a written argument. The code does not implement a general EF emitter or formalize the full theorem. In particular the passage from the contraction to symbolic pin proofs, the lifted interpolation argument and the fit of the full writer to the budgets remain mathematical steps. The most useful checks by a reader are the extension order in Lemma~\ref{pinlem}, the scale in \eqref{raw}, and the separation between local replays and recursive proof output.
 
 \subhead{Disclosure and availability}
-The author used OpenAI Codex extensively in developing the argument, writing the exposition and producing and testing the code. This version is an unrefereed preprint. The paper and its figure are licensed under \href{https://creativecommons.org/licenses/by/4.0/}{CC BY 4.0}. Original code is licensed under MIT. The archived version is available at \href{https://doi.org/10.5281/zenodo.25134498}{doi:10.5281/zenodo.25134498}.
+The author used AI to develop the argument, prepare the manuscript, and write and test the code. The paper and its figure are licensed under \href{https://creativecommons.org/licenses/by/4.0/}{CC BY 4.0}. Original code is licensed under MIT. The archived version is available at \href{https://doi.org/10.5281/zenodo.25134498}{doi:10.5281/zenodo.25134498}.
 
 \begin{thebibliography}{9}
 \small

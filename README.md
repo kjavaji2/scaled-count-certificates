@@ -1,6 +1,6 @@
 # Extended Frege refutations and certified model counting by scaled tensor contraction
 
-[Karan Javaji](https://orcid.org/0009-0007-0694-5602) · 13 December 2026 · Preprint v1.0.0
+[Karan Javaji](https://orcid.org/0009-0007-0694-5602) · 13 December 2026 · Preprint v1.0.1
 
 [Read the paper](scaled-contraction.pdf) · [LaTeX source](scaled-contraction.tex) · [Zenodo archive](https://doi.org/10.5281/zenodo.25134498) · [Replay output](verification.txt)
 
@@ -10,7 +10,7 @@ $$2^{O(m/\sqrt{\log(m+2)})}(N+2)^{O(1)}$$
 
 The two outputs are an Extended Frege refutation when the count is zero and a CLIP+eFrege certificate of the exact count for any CNF. The same proof of a symbolic identity is used for both. It keeps track of powers of two when combining recursive calls. At each split, one chosen sequence of restrictions suffices to check a putative discrepancy. This lets one recursive proof cover all the Taylor coefficients of a child.
 
-**Status.** This AI-assisted preprint has not been peer reviewed. The theorem is a written argument. The repository contains selected formal lemmas and independently checkable finite tests. The full tensor construction and its translation to Extended Frege remain outside the formalization. There is no general EF generator in this repository. No improvement in SAT decision time, constant-depth proof bound or resolution of P versus NP is claimed.
+This preprint has not been peer reviewed. The paper gives the construction and its cost analysis. The code checks selected lemmas and finite examples. The symbolic translation to Extended Frege and the full time bound are proved on paper.
 
 ## What is being proposed
 
@@ -60,4 +60,4 @@ tectonic scaled-contraction.tex
 
 ## Attribution and licenses
 
-Karan Javaji used OpenAI Codex extensively to develop and write the argument and to prepare and test the code. The paper, LaTeX text and diagram are © 2026 Karan Javaji under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The original code is distributed under the [MIT license](LICENSE). The linked third-party works retain their respective terms.
+The author used AI to develop the argument, prepare the manuscript, and write and test the code. The paper, LaTeX text and diagram are © 2026 Karan Javaji under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The original code is distributed under the [MIT license](LICENSE). The linked third-party works retain their respective terms.

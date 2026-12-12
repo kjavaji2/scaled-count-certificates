@@ -2,7 +2,7 @@ cff-version: 1.2.0
 message: "Please cite the archived preprint when using this material."
 type: software
 title: "Extended Frege refutations and certified model counting by scaled tensor contraction"
-version: "1.0.0"
+version: "1.0.1"
 authors:
   - family-names: Javaji
     given-names: Karan
@@ -19,7 +19,7 @@ preferred-citation:
       orcid: "https://orcid.org/0009-0007-0694-5602"
   year: 2026
   month: 12
-  version: "1.0.0"
+  version: "1.0.1"
   doi: "10.5281/zenodo.25134498"
   publisher:
     name: Zenodo
