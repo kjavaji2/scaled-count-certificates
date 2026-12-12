@@ -1,0 +1,39 @@
+SignedDescent.lean: OK
+ScaledDescent.lean: OK
+Lean (version 4.35.0, arm64-apple-darwin24.6.0, commit eb6cafb7290e8bd5f2937522d8d804f58f02bafc, Release)
+'SignedDescent.descend' depends on axioms: [propext, Quot.sound]
+'SignedDescent.signedExclusion' depends on axioms: [propext, Quot.sound]
+'ScaledDescent.refute' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ScaledDescent.recover' depends on axioms: [propext, Quot.sound]
+'ScaledDescent.pin' depends on axioms: [propext, Quot.sound]
+'WriterBound.step' depends on axioms: [propext, Quot.sound]
+'WriterBound.useOnce' depends on axioms: [propext]
+'WriterBound.writer' depends on axioms: [propext, Classical.choice, Quot.sound]
+'WriterBound.scale' depends on axioms: [propext, Quot.sound]
+'WriterBound.polynomialWidth' depends on axioms: [propext, Quot.sound]
+'Restriction.normalize' depends on axioms: [propext, Quot.sound]
+'Restriction.back' depends on axioms: [propext, Quot.sound]
+'Restriction.atLeaf' depends on axioms: [propext, Quot.sound]
+'Restriction.right' does not depend on any axioms
+'Restriction.left' depends on axioms: [propext]
+'Restriction.successor' depends on axioms: [propext]
+'Restriction.valid' depends on axioms: [propext, Quot.sound]
+'Restriction.restrict' depends on axioms: [propext, Quot.sound]
+con-ron: accepted 2131 declarations (--verified)
+345bc9aa000ba96b7982c92fed004cc3abab8f05fbcc407302801c25bd53ef85  rebuilt.ndjson
+Four-wire checks match results.json
+assoc16.cnf 1090 clauses 6217 LRAT additions checked, truncated proof rejected
+assoc4.cnf 274 clauses 1285 LRAT additions checked, truncated proof rejected
+assoc8.cnf 546 clauses 2929 LRAT additions checked, truncated proof rejected
+packet.cnf 23726 clauses 31 LRAT additions checked, truncated proof rejected
+path16.cnf 7755 clauses 2089 LRAT additions checked, truncated proof rejected
+path4.cnf 813 clauses 211 LRAT additions checked, truncated proof rejected
+path8.cnf 2375 clauses 629 LRAT additions checked, truncated proof rejected
+pins16.cnf 8890 clauses 1153 LRAT additions checked, truncated proof rejected
+pins4.cnf 568 clauses 73 LRAT additions checked, truncated proof rejected
+pins8.cnf 2238 clauses 289 LRAT additions checked, truncated proof rejected
+range16.cnf 446 clauses 126 LRAT additions checked, truncated proof rejected
+range4.cnf 101 clauses 24 LRAT additions checked, truncated proof rejected
+range8.cnf 216 clauses 58 LRAT additions checked, truncated proof rejected
+15114 additions
+Sorted trace bytes SHA256 da95b9823005d8a6153436693e6b3a2cd01f8b0cb27e3cf7b2a4f4a65b5e2c7a

@@ -1,0 +1,378 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern,amsmath,amssymb,amsthm,booktabs,geometry,graphicx,xcolor,fancyhdr,hyperref}
+\geometry{left=28mm,right=28mm,top=26mm,bottom=26mm,headheight=14pt,headsep=9mm}
+\definecolor{ink}{HTML}{142841}
+\definecolor{accent}{HTML}{00695F}
+\hypersetup{colorlinks=true,linkcolor=accent,citecolor=accent,urlcolor=accent,
+pdftitle={Extended Frege refutations and certified model counting by scaled tensor contraction},
+pdfauthor={Karan Javaji},pdfsubject={Proof complexity, preprint v1.0.0}}
+\pagestyle{fancy}\fancyhf{}
+\fancyhead[L]{\sffamily\small\color{ink}Karan Javaji}
+\fancyhead[R]{\sffamily\small\color{accent}Scaled contraction and proof generation}
+\fancyfoot[L]{\sffamily\footnotesize\color{ink}\href{https://doi.org/10.5281/zenodo.25134498}{10.5281/zenodo.25134498}\quad$\cdot$\quad Preprint v1.0.0}
+\fancyfoot[R]{\sffamily\small\thepage}
+\newtheorem{thm}{Theorem}
+\newtheorem{lem}[thm]{Lemma}
+\newcommand{\val}{\operatorname{v}_2}
+\newcommand{\nn}{\mathbb N}
+\newcommand{\zz}{\mathbb Z}
+\newcommand{\good}{\operatorname{Good}}
+\newcommand{\cat}{\mathbin{\Vert}}
+\newcommand{\size}{\operatorname{size}}
+\newcommand{\pre}{\preceq}
+\newcommand{\subhead}[1]{\par\medskip\noindent{\color{ink}\bfseries #1.}\enspace}
+\setlength{\emergencystretch}{2em}
+\setlength{\parskip}{2pt}
+\setlength{\parindent}{1em}
+\raggedbottom
+\begin{document}
+\noindent{\color{accent}\sffamily\bfseries PREPRINT\quad / \quad PROOF COMPLEXITY\hfill 13 December 2026}
+\par\bigskip
+\noindent{\raggedright\fontsize{19}{23}\selectfont\bfseries\color{ink}Extended Frege refutations and certified\\
+model counting by scaled tensor contraction\par}
+\medskip
+\noindent{\large Karan Javaji}\quad\href{https://orcid.org/0009-0007-0694-5602}{\small ORCID 0009-0007-0694-5602}
+\par\bigskip
+\begingroup\small
+\noindent\textbf{Abstract.}
+How much time does it take to certify an exact model count once a fast counting algorithm is known? We propose a deterministic construction of Extended Frege refutations and of CLIP+eFrege certificates for exact model counting. For a CNF with $m$ literal occurrences and encoding length $N$, the proposed time and length bound is
+$2^{O(m/\sqrt{\log(m+2)})}(N+2)^{O(1)}$.
+We adapt the recursive contraction of OpenAI by retaining Taylor coefficients, clearing powers of two across sibling calls and evaluating the resulting circuit at a common precision. A single sequence of symbolic restrictions reduces each child correctness claim to one proof on basis tables. A second use of this argument removes auxiliary variables and proves the laws of exact counts under restrictions. The quantitative argument is on paper. Lean checks selected lemmas and finite propositional tests. This preprint has not been peer reviewed.
+\par\endgroup
+
+\section{Result and scope}
+Throughout, $\log$ means $\log_2$. Let $G$ be a CNF, let $n$ count its occurring variables, and let
+$K(s)=1+s/\sqrt{\log(s+2)}$. Extended Frege (EF) permits a fresh variable naming a Boolean operation on earlier variables. We allow arbitrary depth in these definitions. Fix an order of the original variables. A prefix $v$ specifies the first $|v|$ values. Write $vx$ for concatenation and $[P]$ for the indicator of a proposition.
+\begin{thm}[Proposed bound]\label{thm}
+There is a deterministic procedure with cost $2^{O(K(m))}(N+2)^{O(1)}$ bit operations, including all proof output, with the following properties.
+\begin{enumerate}
+\item For each prefix length it constructs a circuit $\theta$ for the number of satisfying completions and EF proofs on symbolic inputs of
+\[
+ \theta(x)=[G(x)]\quad (|x|=n),\qquad
+ \theta(v)=\theta(v0)+\theta(v1)\quad (|v|<n).
+\]
+\item It writes a CLIP+eFrege certificate of the exact model count. If the count is zero it can also write an EF refutation from the input clauses.
+\end{enumerate}
+\end{thm}
+The variable names may be relabelled before constructing the network. Very long names contribute only to the polynomial factor. For constant inputs the assertions are immediate. An empty clause gives an identically zero counter and a direct contradiction, even in the presence of other variables.
+
+\subhead{Comparison}
+The contraction in \cite{Q} gives the counting rate used here. Uezato and Sonoda \cite[Corollary 1.4]{US} already give an unconditional deterministic EF construction, with literal-count exponent $O(m/\log\log(m+4))$. Their result also covers ordinary Frege, and their main construction uses bounded-depth threshold proofs. Our proposed exponent is asymptotically smaller for EF. We do not obtain their depth guarantee or settle their question about the faster sparse rate for constant-depth PTK \cite[\S17.3]{US}.
+
+Szeider \cite[Propositions 1 and 2, Corollary 3]{SZ} obtains small smooth decomposable arithmetic circuits for weighted counting and an algebraic refutation. His EF corollary assumes a restricted simulation of the Ideal Proof System. He also discusses the difficulty that powers of two pose for the faster counting construction. The circuit below computes a \emph{scaled} polynomial in a residue ring. Reading the count by dropping bits is a Boolean operation after a divisibility proof. It gives no general division by a nonunit in that ring. Signed arithmetic also differs from the nonnegative tensor proof systems studied by Beyersdorff et al.\ \cite{tensor}.
+
+The cumulative counter and the conversion from restriction identities are due to Chede, Chew and Shukla \cite[Definitions 5 and 15, Lemma 17]{clip}. Our proposed contribution concerns the time to construct the circuits \emph{and their propositional restriction proofs}. We spell out the conversion to track uniformity. There is no claim of a faster SAT algorithm, a polynomial bound, or a resolution of P versus NP.
+
+\subhead{Route through the proof}
+Sections \ref{sec:ef}--\ref{sec:restriction} reduce the task to proving one identity for a circuit on symbolic basis tables. Sections \ref{sec:network}--\ref{sec:pins} construct the circuit and prove this identity. Section \ref{sec:cost} accounts for the full proof writer. In particular, multiplying recursive proof sizes by the cost of a general simulation at every level could invalidate the estimate.
+
+\section{Finite derivations in Extended Frege}\label{sec:ef}
+Fix a complete finite Frege basis with modus ponens and extension. Use binary indices for fresh names. Name gate outputs, word equality tests and their conjunctions by extension variables. Claims about symbolic inputs below specify derivations on given names. At another input build fresh definitions in topological order. We never need a rule that substitutes into an arbitrary proof under extension hypotheses.
+
+A valid Boolean inference on a bounded number of names has a fixed Frege proof template by completeness. These finitely many templates can be fixed once. For a circuit whose input consists of $k$ named bits, a direct proof by cases costs $2^k$ times a fixed polynomial in the circuit size, $k+1$ and the name lengths. Under the conjunction for a case, compute each gate by a local template. Carry the conjunction as an antecedent and combine complementary cases by excluded middle. This works even if the named bits themselves have dependencies. We charge such enumeration only for one packet or one leaf at a time, apart from fixed local Boolean operations.
+
+\begin{lem}[Word and array operations]\label{arith}
+The ring rewrites, bit projections and shifted congruences used below admit deterministic EF derivations of polynomial cost in the explicit word widths and array lengths. The same holds for associating, permuting and distributing explicitly listed sums and products, with the lengths of the expanded lists included.
+\end{lem}
+\begin{proof}
+At width $w$ use a ripple adder discarding the outgoing carry. Commutativity, zero and low-bit projection follow by induction on columns. For associativity compare the two pairs of successive adders for $(x+y)+z$ and $x+(y+z)$. The sum of the two incoming carries on the left equals the sum on the right, initially zero. On either side the three input bits plus these carries equal the output bit plus twice the sum of the outgoing carries. A seven-bit truth table preserves the invariant and gives equal output bits. Complement followed by adding one gives the additive inverse, by the carry rule.
+
+Write $S_i$ for shift left by $i$ with overflow discarded. Shifts distribute over addition by the identical columns above the inserted zeros. A mask by a bit distributes by two cases. Multiply by summing the $w$ rows $x_i S_i(y)$ where the bit denotes a mask. This distributes in $y$. Each row is also the sum of single-bit words $(x_i\land y_j)2^{i+j}$ for $i+j<w$, since supports within a row are disjoint. Reordering gives commutativity and therefore distributivity in both arguments. Expanding the product of three words gives at most $w^3$ shifted triple conjunctions for either bracketing. Multiplication of two single-bit words follows directly from the row definition. This proves associativity. The unit and projection to fewer low bits follow from the same rows.
+
+Equality modulo $2^j$ means equality of $j$ low bits. A word with $e$ low zeros is a shift by $e$ of its remaining part. Products add shifts. A common shift by $e$ can be removed from an equality at width $j+e$ to give equality at width $j$. Only this paid-for operation will remove a power of two. An odd constant can be cancelled by multiplication by its computed inverse, checked by closed evaluation.
+
+For coefficient arrays use convolution truncated to a rectangular box of nonnegative multiindices. An index discarded on exceeding a limit cannot later return to the box. Either bracketing of three factors therefore groups the same retained triples. Projection to a coefficient of a new variable commutes with multiplication by a scalar independent of that variable, even if the scalar has other coordinates. Regroup by adjacent exchanges and reassociation, naming intermediate sums. At most quadratically many exchanges suffice in a displayed list, even if we rebuild a linear number of operations at every exchange. None of these rules requires expanding all monomials of an arbitrary circuit.
+\end{proof}
+
+\section{From a pinned identity to certified counts}\label{sec:restriction}
+Build a fan-in-two circuit for $G$ with one original input per variable. Add one clause forbidding each incorrect truth-table row of a gate and assert the output. Use at most four clauses of width at most three per binary gate. Give each literal occurrence of a variable its own copy and put the copies on a cycle of directed implications, omitting a singleton cycle. A copy participates in at most three clauses. Preserve an unused input if necessary by including a tautology. The resulting incidence graph has a variable side and a clause side, with $M_0=O(m)$ edges. A variable vertex tests equality of its port bits, a clause vertex tests its disjunction, and a wire tests equality of its two endpoints. This is a bounded-degree version of the occurrence network in \cite[\S13.6]{US}.
+
+Order the $2M_0$ independent endpoint bits with a representative for each original input first. Let $P(x,y)$ be the conjunction of the local and wire tests, with $x$ the $n$ representatives. Evaluation and copying give a circuit $f$ and a polynomial-cost EF proof
+\begin{equation}\label{unique}
+ P(x,y)\ \longleftrightarrow\ G(x)\land[y=f(x)] .
+\end{equation}
+Indeed, transmit equalities along wires and through variable vertices. Chaining the implications around each cycle forces agreement. The truth rows force each gate output successively. Conversely the copied evaluation satisfies every local definition and the output clause when $G(x)$ holds. All of this is a derivation at arbitrary names, before using any input clauses as hypotheses.
+
+\subhead{The required identity}
+Set $p_0=2M_0+1$. For a scale $c=2^b$ let $Q_*=2^{p_0+b}$. Suppose $H$ is an arithmetic circuit on local tables over $\zz/Q_*\zz$, linear separately in every table by its gate structure. At a product the table sets are disjoint and a sum has matching sets. Constants use no tables. Every nonzero complete term uses every table once. Write $e_v$ for a basis table with one unit entry at the specified port string. We require a uniform EF proof on named pins of
+\begin{equation}\label{pin}
+ H((e_v)_v)=c\,[\text{every wire has matching endpoint pins}]\pmod {Q_*}.
+\end{equation}
+The construction below may also use linear coefficient projections. Their scalar law is in Lemma~\ref{arith}.
+
+\subhead{A single path for a zero identity}
+Suppose a discrepancy array $D(u)$ at a prefix $u$ obeys $D(u)=D(u0)+D(u1)$. Choose the next bit to be zero if $D(u0)\ne0$ and one otherwise. At every step, zero at the selected child implies zero at the parent. The case in which the left child is nonzero contradicts zero at the selected child. In the other case both are zero. Introduce these choices as gates. A zero proof at just the selected terminal thus proves $D(\varnothing)=0$ by reading the steps backwards. This applies over rings with zero divisors and needs only the split equations at the visited prefixes.
+
+\subhead{Removing the auxiliary endpoints}
+Mask the original tables by any endpoint prefix $u$, replacing entries inconsistent with its port bits by zero. Let $r(u)$ be the canonical output word of $H$ on the masked input. The two masks at a split affect just one table and add to its current value. Thus
+\begin{equation}\label{split}
+ r(u)=r(u0)+r(u1)\pmod {Q_*}.
+\end{equation}
+Prove this by a gate traversal using Lemma~\ref{arith}. A product has at most one operand depending on the split table. At a complete mask each local table is a scalar times a basis table. Pulling those scalars outside and applying \eqref{pin} proves $r(xy)=c[P(x,y)]$. For fixed symbolic $x$ apply the single-path argument to
+\[
+ D(u)=r(xu)-c[G(x)]\,[u\pre f(x)]\pmod{Q_*},
+\]
+where $\pre$ denotes being a prefix. The second term splits since precisely one next bit agrees when the prefix agrees. Equation~\eqref{unique} proves zero at the selected terminal. We obtain $r(x)=c[G(x)]$ as an ordinary word equality. Equisatisfiability alone would not have supplied this step.
+
+\subhead{Removing the scale}
+With $k$ original bits still free, define
+\[
+ \good(k,z)\ \Longleftrightarrow\ c\mid z\ \land\ z\le c2^k .
+\]
+Both tests use bits. The first checks the bottom $b$ positions. For the second, require all bits above position $b+k$ to vanish and, when that position is set, require all lower bits to vanish. At any requested original prefix, select the left child if it fails its test and the right child otherwise. The selected terminal is good. Propagate goodness backwards. If the selected child is good, both children are good. Their sum is at most $c2^k<Q_*$ and is divisible by $c$. The bound follows column by column since each child is at most half that power of two. If both are strictly below their limit the sum is strictly below the parent limit. If one attains its limit, its lower bits vanish. Thus \eqref{split} gives goodness of the parent.
+
+For each requested split build the two child goodness proofs separately, each by one path. Dropping $b$ low bits now gives precisely the equations of Theorem~\ref{thm} for $\theta(v)=r(v)/c$. The upper bound permits $n+1$ output bits. By ordinary induction on the number of free bits, the circuits compute counts.
+
+\subhead{Refutations}
+Evaluate the closed root. If it is zero, the nonnegative split equations show that every child on a symbolic challenge path $x$ has count zero. The terminal equation gives $\neg G(x)$. Derive $G(x)$ from the input clauses and close the refutation. The implementation can instead follow large residues as in the separate high-bit test of Section~\ref{sec:coverage}. Neither choice expands the whole tree.
+
+\subhead{Exact certificates}
+For CLIP define the inclusive cumulative count $\xi(x)$ by starting with offset zero, adding $\theta(v0)$ when the next bit after $v$ is one, and finally adding $\theta(x)$. The offset plus the current mass is bounded by the root mass. This follows from the split at each step, so the same word width suffices. At the first input $\xi$ is its indicator. At the last input the rightmost path telescopes to the root, whose value can be proved by closed evaluation.
+
+At a successor pair, split according to the position of the lowest zero of the earlier word. The two words have the form $v0\,1^j$ and $v1\,0^j$. The offset of the common prefix is identical. The first suffix contributes the full mass $\theta(v0)$ by telescoping on its rightmost path. The second contributes the same mass plus the new terminal indicator. These cases are obtained by following the binary successor carry through its trailing ones, excluding overflow. This gives the base, transition and final equations of the linear induction proposition in \cite{clip}. Each of the $n$ position cases uses $O(n+1)$ instantiations of the split or terminal derivations. This is a uniform construction using only polynomially many requests to the pinned identity.
+
+
+\section{The contraction schedule}\label{sec:network}
+We use the packet construction, Cauchy deformation, tapered Hermite estimate and weighted modes of \cite{Q}. We give the parameters and identities needed for the proof writer. The changes are to work with formal Taylor coefficients throughout, to clear a scale for an entire call and to prove correctness only at symbolic pins.
+
+\subhead{Geometry}
+Choose a global size $s=\max(4,M_0)$, put $\lambda=\lfloor\log s\rfloor$, and set
+\[
+ H_0=\left\lceil s/\lfloor\sqrt\lambda\rfloor\right\rceil,\qquad
+ r_0=64,\qquad \Delta=\lceil s^{9/10}\rceil,\qquad
+ \varepsilon=1/131072 .
+\]
+A call with $M\le H_0$ wires is a leaf. At a larger call at depth $d$, beginning with depth zero, set
+\[
+ u=u_d=\lfloor\varepsilon\lambda/2^d\rfloor,\qquad
+ a=a_d=2\sum_{j=0}^{d} u_j,\qquad L=2^a,\qquad R=r_0^{2a}.
+\]
+Put $a_{-1}=0$. We check $1\le u\le M$, $M\ge 2R^2\Delta$, $M\ge LR$ and $2L\le\Delta$ and the degree bound. For small sizes where a check fails use direct summation at the root. Section~\ref{sec:cost} shows that this exception is finite.
+
+Label vertices on either side by strings in $\{1,\ldots,r_0\}^a$. For a pair of labels $\gamma$ write $X_\gamma$ for its edge load. Independent uniform labels give
+$\mathbb E\sum_\gamma(X_\gamma-M/R)^2\le2M\Delta$,
+by counting ordered edge pairs sharing an endpoint. Conditional expectation finds labels within this bound by enumerating edge pairs and at most four incident labels. Pad each class to the largest load rounded up to a multiple of $L$, at most $M/R+\sqrt{2M\Delta}+L\le3M/R$.
+
+For each vector of unordered symbol pairs, say with $a'$ unequal pairs, use $2^{a-a'}$ slots per orientation class in each packet of $L$ slots. Number the slots from zero. Bit $i$ of a slot specifies the orientation at an unequal pair, and otherwise a copy index bit. This yields at most $3M/L$ packets. In any coordinate and on either side, at most $3M/r_0$ real ports have any specified symbol. Only real ports enter row and column expressions. Rows and columns of one real wire have the same slot number in their packet.
+
+\subhead{Deformation at pins}
+Let $X$ and $Y$ be column and row pin bits. Put
+\[
+ S=\{-L,\ldots,L-1\},\quad \mathcal C(T)=\prod_{t\in S}(T-t),\quad
+ B=\mathcal C'(0),\quad \alpha=2^{a+1}.
+\]
+Within a packet, for row slot $x$ and column slot $y$, use
+\[
+ W_{xy}(T)=\frac{\mathcal C(T)}{B(T-y+x)},\quad
+ \ell_0(v)=1-v,\quad \ell_1(v)=v,\qquad
+ F(T)=\prod_x\ell_{Y_x}\big((W(T)X)_x\big).
+\]
+The product runs over all real rows, with packet indices suppressed and interpacket entries zero. The denominator's linear factor cancels. The degree of $F$ is at most $D_0=M(2L-1)$ and $W(0)=I$. Hence $F(0)$ tests wire agreement.
+
+Write $\zz_{(2)}$ for rationals with odd denominator. The grid is a full residue system modulo $\alpha$, so the multiset of valuations of the nonzero differences from each grid point is independent of that point. In $\mathcal C(t+\alpha z)/B$, the factors other than $\alpha z$ contribute the valuation of $B$ coefficientwise. Removing the vanishing factor leaves an integral polynomial over $\zz_{(2)}$. Removing a different factor loses at most $a$ powers of two while retaining $\alpha z$. In particular $W(t+\alpha z)$ and $F(t+\alpha z)$ have integral coefficients in this sense.
+
+\subhead{Recovery coefficients}
+At $t\in S\setminus\{0\}$ of valuation $i=\val(t)<u$ put
+\begin{equation}\label{loss}
+ h=\lceil3M/u\rceil,\quad q_t=h(u-i),\quad D_t=L/2^i,\quad
+ \delta_t=8hD_t+8M(a+1),\quad p_t=p+\delta_t ,
+\end{equation}
+where $p$ is the current precision. Other nodes have zero multiplicity. There are $L$ odd points, so $\sum q_t\ge 3ML>D_0$. For active nodes define
+\[
+ E_t(T)=\prod_{\substack{q\ \mathrm{active}\\q\ne t}}
+ \left(\frac{T-q}{t-q}\right)^{q_{q}},\qquad
+ w_{tj}=E_t(0)\sum_{\ell=j}^{q_t-1}(-t/\alpha)^\ell
+ [z^{\ell-j}]E_t(t+\alpha z)^{-1}.
+\]
+Hermite interpolation gives
+\begin{equation}\label{hermite}
+ F(0)=\sum_{t}\sum_{j<q_t} w_{tj}[z^j]F(t+\alpha z),
+ \qquad a_{tj}:=2^{\delta_t} w_{tj}\in\zz_{(2)} .
+\end{equation}
+For the identity, multiply $E_t(T)$ by the truncated series of $F(t+\alpha z)/E_t(t+\alpha z)$ through degree $q_t-1$, evaluated at $z=(T-t)/\alpha$. The sum matches all jets and has degree less than $\sum q_t$. Evaluate at zero.
+
+For the loss estimate, the reciprocal factors have integral series and unit constant. Put $q(i)=h\max(0,u-i)$. Counting the nonzero differences at each valuation as in \cite{Q} gives
+\[
+ \val(E_t(0))=D_t\sum_{j=1}^{a-i}\frac{j}{2^j}
+ (q(i+j)-q(i))\ \ge -6hD_t .
+\]
+Indeed points of valuation below $i$ cancel, and the classes $\val(q)=i+j$ and $\val(t-q)=i+j$ each have $D_t/2^j$ points. Use $\sum_{j\ge1}j^2/2^j=6$. Evaluation at $-t/\alpha$ costs at most $4M(a+1)$ further bits since $q_t\le4M$. This proves \eqref{hermite}. The constants have polynomial bit length. For example, the product of the nonzero differences raised to $q_t$ clears the truncated reciprocal coefficients, by expanding the negative binomials. All needed orders and the number of factors are polynomial.
+
+\subhead{Crossing modes as formal series}
+Work at $T=t+\alpha z$ modulo $z^{q_t}$ and $2^{p_t}$. Group vertices by symbol in coordinate $i$. In a packet with two different symbols in this coordinate, a row and a column cross groups exactly when their slot bits at $i$ are equal. For columns on a tile
+$y=y_0+2^{i+1}j$, $0\le y_0<2^{i+1}$, the group is fixed. A crossing row satisfies $\val(t-y_0+x)\le i$, since adding $t$ flips bit $i$. On dividing $T-y_0+x$ by the indicated power of two, the resulting polynomial has odd constant coefficient. Its inverse exists in the truncated series ring. Thus for crossings,
+\begin{equation}\label{mode}
+ W_{xy}(T)\equiv
+ \sum_{\ell\ge0,\ \ell+1<p_t}
+ \frac{\mathcal C(T)}{B(T-y_0+x)}
+ \left(\frac{2^{i+1}}{T-y_0+x}\right)^\ell j^\ell .
+\end{equation}
+The prefactor has coefficientwise valuation at least $a+1-i$, the ratio at least one. Hence each coefficient indexed by $\ell$ is divisible by $2^{\ell+1}$ and the omitted geometric tail vanishes at the working precision. Within-group entries are kept exactly to that precision.
+
+Introduce a variable $Z$ for each packet, crossing tile and order $\ell$, of weight $w_Z=\ell+1$, and put $L_Z(X)=\sum_{y\text{ real in tile}} j^\ell X_y$, with $j^0=1$. Its source is the tile's group and its target is the other group. Use $Z$ in place of $L_Z$ in the target row forms. Coefficients of $Z^\beta$ in their product are divisible by $2^{|\beta|_w}$ where $|\beta|_w=\sum_Z w_Z\beta_Z$. Keep exactly the syntactically allowed tuples
+\[
+ \mathcal B_t=\{\beta\in\nn^{\{Z\}}\mid |\beta|_w<p_t\},
+\]
+including those that will evaluate to zero. Here $\nn$ includes zero.
+
+\subhead{Child tables}
+For $(t,\beta)$ make a child for each group $g$. Place all current vertices of group $g$, from both sides, on one side of the child. On the other side put a table for each packet, with one port for every retained port in that packet. At a port assignment take the product of the packet's row factors for rows in $g$, with the formal modes above. Extract the exponents of $\beta$ on all modes targeted to $g$ in this packet. Multiply that coefficient by $\prod_Z L_Z(X)^{\beta_Z}$ over modes sourced at $g$ in the packet. A missing coefficient is zero and an empty product is one. Keep nullary tables, including zeros. At most $6M/r_0<M/8$ wires remain in each child, and a new table has at most $2L$ ports.
+
+When all old tables are pinned, let $V_{t\beta g}$ denote the product of these packet entries evaluated at the incident pins. A mode has just one source and one target, so coefficient extraction and substitution give
+\begin{equation}\label{ideal}
+ F(t+\alpha z)\equiv\sum_{\beta\in\mathcal B_t}\prod_g V_{t\beta g}
+ \pmod {2^{p_t},z^{q_t}}.
+\end{equation}
+Section~\ref{sec:pins} gives the propositional derivation of this identity without a global case split.
+
+\section{One word for live calculations}\label{sec:scaled}
+A jet is a truncated polynomial represented by its array of coefficients. At each descent adjoin a fresh $z$ with $z^{q_t}=0$, retaining all older variables. Construct the description tree independently of table values. Use \eqref{loss} top down with precision $p_0$ at the root. Assign a scale exponent $b_\nu=0$ at leaves and otherwise set
+\begin{equation}\label{scale}
+ b_\nu=\max_{t,\beta}\left(\delta_t+\sum_g b_{t\beta g}\right).
+\end{equation}
+The subscripts $t\beta g$ identify the child occurrences of $\nu$. In Section~\ref{sec:restriction} use $b=b_{\rm root}$. Perform \emph{all live arithmetic} in the array ring with scalar words modulo $Q_*$. Smaller widths specify guarantees. No variable word is shortened and then lifted back. Packet constants may be computed at creation precision and represented with zero high bits. Use the fixed inverses of odd denominators for the other constants.
+
+At a leaf let $H_\nu$ be the direct sum over wire assignments of the products of the table entries, including any nullary entries. At an internal node define
+\begin{equation}\label{raw}
+ H_\nu=\sum_{t\ \mathrm{active}}\sum_{\beta\in\mathcal B_t}\sum_{j<q_t}
+ 2^{b_\nu-\delta_t-S_{t\beta}}a_{tj}
+ [z^j]\prod_g H_{t\beta g},
+ \qquad S_{t\beta}=\sum_g b_{t\beta g}.
+\end{equation}
+In each child use the retained inputs and its specified constant packet tables. Project only the newest variable in \eqref{raw}. Terms with zero coefficients can keep their formal table sets.
+
+Each leaf product contains every input table once. Each internal product partitions the old tables among its factors, and the extra tables are constants with respect to those inputs. Induction gives the required separate linearity and the simultaneous extraction of a scalar from each table. These arguments also give EF proofs by traversing the gates, using the array rules of Lemma~\ref{arith}. At a call, input scalars may depend on variables already present on entry. Projections deeper in the recursion remove only newer variables.
+
+\begin{lem}[Sibling precision]\label{siblings}
+If each child word agrees with $2^{b_{t\beta g}}V_{t\beta g}$ through $p_t+b_{t\beta g}$ low bits, then its sibling product agrees with $2^{S_{t\beta}}\prod_g V_{t\beta g}$ through $p_t+S_{t\beta}$ low bits. After applying the multiplier of \eqref{raw} the agreement holds at $p+b_\nu$ bits.
+\end{lem}
+\begin{proof}
+Each child has its bottom $b_{t\beta g}$ bits zero, coefficientwise. View it as the shift of a word correct through $p_t$ bits. Multiply the shifts, then use the ordinary low-bit product identity on the high parts for each retained convolution. The available width suffices since $p_t+S_{t\beta}\le p+b_\nu$ by \eqref{scale}. The remaining shift raises this guarantee to $p+b_\nu$, and the integral coefficient $a_{tj}$ preserves it. These are only rewrites of congruences, with EF derivations as in Lemma~\ref{arith}.
+\end{proof}
+
+\section{Proving the identity at symbolic pins}\label{sec:pins}
+\begin{lem}\label{pinlem}
+For any names for the pin bits of a node $\nu$, EF can derive the agreement of $H_\nu$ on basis inputs with $2^{b_\nu}$ times the wire match predicate, in all coordinates modulo $2^{p+b_\nu}$. The recursive derivation invokes one pinned derivation per child occurrence.
+\end{lem}
+\begin{proof}
+At a leaf split on at most $2H_0$ pins. The direct sum selects just one assignment if the two ends of every wire agree and none otherwise. On zero wires the single product of nullary basis entries equals one.
+
+At an internal call, the old vertices of each child are pinned on one side. The other side has packet tables $A$. In the child's array ring at its guarantee width, form the difference between its raw circuit and the predicted scale times the product of the entries of $A$ at the incident old pins. Each computation is separately linear in the tables $A$. The second is just a product of multiplexers. Mask the free ports of $A$ in a fixed order. Two opposite restrictions sum to the current value in each computation. Prove the corresponding discrepancy split by the gate traversal, evaluating the raw circuit at the requested masks.
+
+\begin{center}
+\includegraphics[width=\linewidth]{selection.pdf}\\[-2pt]
+{\small\itshape Only the selected terminal needs the recursive pinned proof.}
+\end{center}
+
+Apply the single-path argument from Section~\ref{sec:restriction}. At its terminal each packet table is a scalar times a basis table. Extract the same product of scalars on both sides. The prediction after extraction tests agreement of the pins precisely as in the child's pinned identity. Invoke that identity once at the selected names. No scalar is cancelled. This proves the terminal difference zero even for zero divisors, and hence establishes the required child agreement. Choosing a branch tests the entire discrepancy array. Thus the one proof yields all coordinates, which may be projected repeatedly later. The choice gates use raw evaluations only and precede the child correctness proof. In particular the extension order is acyclic.
+
+Apply Lemma~\ref{siblings} to all sibling products. It remains to derive \eqref{ideal} and the weighted recovery for the ideal quantities on the parent pins.
+
+\subhead{Joining packets}
+For each $t$ and each single packet, use at most $2L$ pin bits to check the local expansion as in \eqref{mode}. In each case check both the sum identity and divisibility of every local tuple product by its weight power. The valuation calculation proves that the closed tests succeed. These tests concern the row kernels and the packet entries, independently of the child proofs.
+
+Multiply the local sums in packet order. After a prefix of packets keep the sum over partial tuples of weight below $p_t$, together with the divisibility facts. Every partial tuple extends by zeros to a member of $\mathcal B_t$, since modes carry their packet index. If $A=|\mathcal B_t|$, a multiplication thus expands at most $A^2$ pairs. Discard an excessive weight by adding shifts, and retain the divisibility of every surviving product. Regroup the packet and group factors by adjacent exchanges. This proves \eqref{ideal} using no case split on the union of the packet pins.
+
+\subhead{Clearing the row denominator}
+Let $\mu=M\val(B)$ and use a separate verification width $w'=p+b_\nu+\mu$. Construct $A(T)=B^M F(T)$ by multiplying the integer polynomial rows, clearing one $B$ per row. Use arrays through degree $D_0$. For $0\le e\le D_0$ verify by closed evaluation
+\[
+ \sum_{t,j<q_t}(2^{b_\nu}w_{tj})[z^j](t+\alpha z)^e
+   =2^{b_\nu}[e=0]\pmod {2^{w'}} .
+\]
+This follows from \eqref{hermite} and $b_\nu\ge\delta_t$. Multiply by the named coefficients of $A$ and distribute. Translation of products can be verified at each multiplication by expanding the two lists of at most $D_0+1$ coefficients. For each degree pair, multiplication of the translated monomials is a closed coefficient check. This yields the translated row product, without distributing across all choices of one monomial per row.
+
+For each row recompute its integral shifted jet at width $w'$ and verify by its packet pins that multiplying by $B$ gives the translated integer row. Multiply the verified equalities. At zero check the wire indicator using $W(0)=I$. Cancel the odd part of $B^M$ by its fixed inverse and remove the shift of $\mu$ bits. This proves the scaled identity at the required $p+b_\nu$ bits. Since $2^{b_\nu}w_{tj}=2^{b_\nu-\delta_t}a_{tj}$, agreement in \eqref{ideal} through $p_t$ bits suffices. The larger verification width only concerns the row computations and constants. There is no recursive call at this width. This completes the induction.
+\end{proof}
+
+
+\section{Uniform time and proof size}\label{sec:cost}
+We count construction time as well as printed size. We first bound the explicit raw data and then the cost of writing proofs about them.
+
+\subhead{Depth and precision}
+The child size bound gives $H_0<M\le s8^{-d}$ at any active call. Consequently $d\le(\log\lambda)/6+O(1)$, $u_d=\Theta(\lambda/2^d)=\Omega(\lambda^{5/6})$, and $a_d\le4\varepsilon\lambda$ for sufficiently large $s$. Thus $L,R\le s^{1/1000}$ and $2R^2\Delta=o(H_0)$. All geometry checks hold eventually, including the degree bound for new packet tables. Use integer tests and start over by direct summation at the root on any failure. This gives an effective algorithm with only a finite exceptional range.
+
+For active $t$, $D_t\ge2^{a_{d-1}+u_d}$. Before the current loss the precision is at most
+\[
+ p_0+O\big((d+1)s(2^{a_{d-1}}+\lambda+1)\big)
+\]
+by summing \eqref{loss} along the path. Since $M>H_0$ and $2^{u_d}$ dominates each fixed power of $\lambda$, the displayed quantity plus $M(a_d+1)$ is $O(MD_t/u_d)$. Hence $p_t=O(MD_t/u_d)$. This is the precision used in the enumeration, even though the live words are wider.
+
+Let $D_*$ be the maximum depth and $J$ the maximum individual loss, taking zero if there are no losses. By \eqref{scale} an upper bound for an exponent at remaining depth $a'$ obeys $B_0=0$, $B_{a'+1}=J+64B_{a'}$, whence $B_{a'}\le J65^{a'}$. Both $J$ and $65^{D_*}$ are polynomially bounded in $s$. The verification widths also fit since $\log |B|=O(L\log(2L))$.
+
+\subhead{Enumeration and number of calls}
+There are at most $(3M/L)2^{i+1}=6M/D_t$ mode variables of any weight. For $\eta>0$ the generating product bounds $\ln|\mathcal B_t|$ by
+\[
+ \eta p_t+\frac{6M}{D_t}\sum_{j\ge1}-\ln(1-e^{-\eta j})
+ \ \le\ \eta p_t+\frac{6M}{D_t\eta}\sum_{\ell\ge1}\ell^{-2}.
+\]
+Expand the logarithm, sum in $j$, and use $e^{\eta\ell}-1\ge\eta\ell$. Taking $\eta=\sqrt{M/(D_t p_t)}$ gives $|\mathcal B_t|=2^{O(M/\sqrt{u_d})}$. Enumerating exponents subject to the remaining allowance has polynomial delay. Every partial choice extends by zeros.
+
+The node, group and tuple loops therefore produce at most
+\[
+ s^{O(1)}2^{O((s/\sqrt\lambda)(\sqrt{2}/8)^d)}
+\]
+child occurrences at an active call of depth $d$. Choose integers $f=O(1+\lambda)$ and $k=O(K(s))$ so the branching bound is $2^{f+\lfloor k/2^d\rfloor}$. Rounding costs at most an additive unit in $f$. Define
+\[
+ E(f,D,k)=(f+1)D+2k .
+\]
+An unshared tree has at most $2^{E(f,D_*,k)}$ nodes. For $D>0$ use
+$1+2^{f+k}2^{E(f,D-1,\lfloor k/2\rfloor)}\le 2^{E(f,D,k)}$.
+At $D=0$ the root alone fits. Write $E=E(f,D_*,k)=O(K(s))$.
+
+\subhead{Explicit data}
+The total number of coordinates along one path is bounded by $(4s)^{D_*}$ since each $q_t\le4M$. A fixed power of this volume, even for 64 siblings, costs $2^{O(\lambda(1+\log\lambda))}$. The number of vertices along a path is polynomial in $s$ and all tables have at most $2^\Delta$ slots. Computing a packet entry by enumerating a constant or one mode per row takes $s^{O(L)}$ choices. The source powers have polynomially bounded exponents. Entry evaluation uses the packet's creation data and formal variables. An older table can be retained as an array, with zeros padded in the newer coordinates.
+
+Allow $2^{2H_0}$ cases at a leaf and $2^{2L}$ per packet. Each leaf's explicit sum has at most $2^{H_0}$ terms. Apart from a fixed polynomial in the mode-list lengths and number of calls, the factors above are bounded in product by
+\[
+ 2^{O(H_0+s^{9/10}+\lambda(1+\log\lambda))}=2^{O(K(s))}.
+\]
+Construct an inventory $U$ before emitting proofs, including raw gates, arrays, tables, lists, case counts and arithmetic descriptions at all occurrences. The preceding estimates imply $U\le2^{O(K(s))}$. This bound includes closed constant computation by exact integer arithmetic and inversion of odd residues. All orders and deterministic choices can be fixed lexicographically.
+
+\subhead{Avoiding a recursive simulation cost}
+At one node the work outside recursive correctness derivations is bounded by a fixed polynomial in $U$. The local lists expand only to pairs, and the case derivations only reevaluate the indicated local data. For each child, a path has at most one stage per packet port. Each stage can replay the entire raw computation with tentative and selected masks and derive their additivity by a gate traversal. These traversals cost a fixed polynomial in $U$ independent of remaining depth. No call to a recursive correctness derivation occurs inside a replay.
+
+For an explicit bound let $A=2^\ell$, $\ell=O(K(s))$, dominate each occurrence's raw cost, other local work and number of requests to replay the whole raw computation. Include the corresponding gatewise identity work in the raw cost, or charge its additional polynomial factor locally. The raw total is at most $2^E A$. Since each occurrence emits its recursive proof once, the additive schedule costs at most
+\[
+ 2^E(A+A\,2^E A)\le 2^{2(E+\ell)+1}.
+\]
+The cost of names can be accounted for afterwards by using binary indices in this stream. Linear scans in place of random access cost at most a fixed polynomial of the total. The original input map and the polynomially many requests in Section~\ref{sec:restriction} contribute a polynomial in $N+2$ and the stream size. This proves Theorem~\ref{thm}. No polynomial-space bound for the proof writer is asserted.
+
+\subhead{Circuit formulation}
+For a fan-in-two circuit with $s'$ inputs and gates in total, the output-asserted definitional CNF has at most $12s'+1$ literal occurrences before padding unused inputs. A variable with many uses still names only one gate output. Padding costs at most two further literals per unused input. Gate values are forced by the original inputs. The same bound in $K(s')$ therefore applies to these refutations and counts, without restricting fan-out.
+
+\section{What the accompanying code checks}\label{sec:coverage}
+The \href{https://github.com/kjavaji2/scaled-count-certificates/releases/tag/v1.0.0}{versioned source package} contains Lean 4.35.0 files, deterministic checks and a replay script. The exported declarations are checked with \texttt{con-ron} in verified mode. Its 2,131 accepted declarations include dependencies.
+
+\begin{itemize}
+\item \texttt{WriterBound.useOnce} uses only visited split identities for a discrepancy. The scale and writer lemmas prove finite inequalities with the depth, local and branching budgets as hypotheses. \texttt{ScaledDescent.recover} assumes an ideal recovery identity and proves the accumulation of scaled scalar terms.
+\item \texttt{Restriction.valid} and \texttt{Restriction.restrict} propagate the range and divisibility tests and justify the exact split. The spine lemmas and \texttt{successor} prove the offset identities for the two suffixes. The decomposition into successor cases is a paper argument.
+\item The alternative zero-root path treats a residue at a prefix with $k$ bits left as high when it is at least $c2^{k+1}$. Follow a high child if present and the challenge bit otherwise. When neither child is high, their sum is below the parent threshold and cannot wrap. Thus a path starting at zero remains high or remains zero and agrees with the challenge. A terminal cannot be high. \texttt{WriterBound.step} checks the local step. The signed descent files also give a separate score formulation.
+\end{itemize}
+The standard Lean LRAT checker runs as a program on 13 generated propositional refutations comprising 15,114 clause additions. Removing the last line causes rejection in every case. Twelve test adder carries, array selection, high-bit paths and valid range steps. One uses the projected contributions of a two-slot packet, with four symbolic pin bits. Its lookup constants are calculated in Python. This test checks the Boolean sum of those contributions against scaled matching, given the constants.
+
+The separate two-level four-wire calculation uses two groups, two nodes $t=\pm1$, $\alpha=4$ and 12 coefficients. It checks 256 basis pairs at each level and 19 signed tests. Cutting one bit in a deliberately perturbed child calculation changes 64 of the 256 root cases. The test uses a smaller scale specific to these weights and fixed wire counts. It does not test asymptotic shrinkage or the necessity of the general precision schedule.
+
+\subhead{Formalization boundary}
+The proof of Theorem~\ref{thm} is a written argument. The code does not implement a general EF emitter or formalize the full theorem. In particular the passage from the contraction to symbolic pin proofs, the lifted interpolation argument and the fit of the full writer to the budgets remain mathematical steps. The most useful checks by a reader are the extension order in Lemma~\ref{pinlem}, the scale in \eqref{raw}, and the separation between local replays and recursive proof output.
+
+\subhead{Disclosure and availability}
+The author used OpenAI Codex extensively in developing the argument, writing the exposition and producing and testing the code. This version is an unrefereed preprint. The paper and its figure are licensed under \href{https://creativecommons.org/licenses/by/4.0/}{CC BY 4.0}. Original code is licensed under MIT. The archived version is available at \href{https://doi.org/10.5281/zenodo.25134498}{doi:10.5281/zenodo.25134498}.
+
+\begin{thebibliography}{9}
+\small
+\bibitem{tensor} O. Beyersdorff, J. Giesen, A. Goral, T. Hoffmann, K. Kasche and C. Staudt.
+\emph{Proof Systems for Tensor-based Model Counting}. AAAI, 2026, pp.~14175--14183.
+\href{https://doi.org/10.1609/aaai.v40i17.38430}{doi:10.1609/aaai.v40i17.38430}.
+\bibitem{clip} S. Chede, L. Chew and A. Shukla.
+\emph{Circuits, Proofs and Propositional Model Counting}. FSTTCS 2024, LIPIcs 323, article 18.
+\href{https://doi.org/10.4230/LIPIcs.FSTTCS.2024.18}{doi:10.4230/LIPIcs.FSTTCS.2024.18}.
+\bibitem{Q} OpenAI. \emph{The Exponential Time Hypothesis is False}. October 2026.
+\href{https://github.com/openai/math/blob/42907c9e999cc00d6abe7a50bfc1023250edd1b9/preprints/The-Exponential-Time-Hypothesis-is-False-October-25-2026/build/quantitative-contraction.tex}{Quantitative contraction source, revision \texttt{42907c9}}, especially lines 67--161, 193--316 and 363--562.
+\bibitem{SZ} S. Szeider. \emph{Consequences of the ETH refutations for proof complexity and knowledge compilation}. Version 2, 16 November 2026, including the companion, \S6.
+\href{https://doi.org/10.5281/zenodo.24299623}{doi:10.5281/zenodo.24299623}.
+\bibitem{US} Y. Uezato and S. Sonoda.
+\emph{Uniform Subexponential $\mathsf{TC}^{0}$-Frege Refutations of CNFs}. 3 December 2026.
+\href{https://arxiv.org/abs/2612.06123v1}{arXiv:2612.06123v1}.
+\end{thebibliography}
+\end{document}

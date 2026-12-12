@@ -1,0 +1,1 @@
+{"cuts_and_discards": [896, 9792], "lifts_and_wraps": [131171, 60588], "nested": {"child_basis": 256, "first": [[0, 0, 0, 0], [0, 0, 0, 0]], "jet_coefficients": 12, "loss_bits": 34, "one_bit_short_failures": 64, "root_basis": 256, "root_modulus_bits": 111, "root_scale_bits": 102, "signed_networks": 19}}
